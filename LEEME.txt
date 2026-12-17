@@ -1,0 +1,43 @@
+ÓRBITA V1 — GUÍA DE INSTALACIÓN (COP / Colombia)
+================================================
+Aplicación web de administración de tres negocios: tintos, Sabor y Calle y parqueadero.
+Requiere Internet y Supabase; no guarda ventas offline. No es una factura fiscal.
+
+1. RESPALDAR V8 ANTES DE HACER CAMBIOS
+En el celular donde se registraron clientes y pagos de Parqueadero V8, abre Ajustes y descarga la copia JSON. Conserva ese archivo sin modificarlo; puede contener datos personales. No lo subas a GitHub. Revisa si tienes datos distintos en otros celulares.
+La V8 anterior sigue intacta. No reemplaces su repositorio ni sus archivos. Evita registrar el mismo movimiento en ambas apps durante la transición.
+
+2. BASE DE DATOS SUPABASE
+Abre https://supabase.com/dashboard y selecciona el proyecto existente del parqueadero si conservas el acceso. Alternativamente usa un proyecto nuevo; necesitarás crear la cuenta en Authentication. No uses otro proyecto sin revisar cuál corresponde.
+Abre SQL Editor > New query. Abre configurar.sql en un editor de texto, copia TODO su contenido, pégalo y ejecuta Run UNA vez. Crea tablas orb_* y esquema privado, sin borrar las tablas existentes. No ejecutes de nuevo si ya se instaló correctamente. Si da error, no borres tablas antiguas.
+En Authentication > Users comprueba que existe tu usuario con correo y contraseña. Para un proyecto nuevo, crea el usuario allí (no habilites registro público).
+En SQL Editor > New query ejecuta la línea siguiente, cambiando TU_CORREO por el correo exacto del administrador:
+insert into public.orb_members(uid,role) select id,'admin' from auth.users where lower(email)=lower('TU_CORREO') on conflict(uid) do update set role='admin';
+Verifica en Table Editor > orb_members que hay una fila con role admin y tu UUID.
+En Connect o Settings > API Keys encuentra Project URL y Publishable key (o legacy anon). Nunca uses secret key, service_role ni contraseña de base de datos. No publiques el respaldo ni credenciales.
+
+3. PUBLICAR LA WEB EN GITHUB
+Descomprime el ZIP. Crea un repositorio nuevo (por ejemplo orbita-negocios) en https://github.com/new. No borres el repositorio Parqueadero-.
+En Add file > Upload files sube únicamente estos cinco archivos de la carpeta: index.html, manifest.webmanifest, sw.js, icon192.png, icon512.png. Commit changes.
+En Settings > Pages > Build and deployment, selecciona Deploy from a branch, main, / (root), Save. Si GitHub ofrece una URL, copia esa URL. No hay una URL publicada hasta que lo hagas.
+Nota: GitHub Pages en un repositorio público hace visible el código; los registros están en Supabase protegidos por Auth/RLS. Revisa los permisos antes de utilizar datos reales.
+
+4. PRIMER CELULAR
+Abre la URL publicada en Chrome. Escribe Project URL y Publishable key / anon key en la pantalla Conecta tu empresa. Entra con tu correo y contraseña autorizados. No uses la misma contraseña para empleados.
+En Ganancias configura un PIN de cuatro números que no sea fácil de adivinar. El PIN se valida en el servidor; no reemplaza la cuenta de administrador. Cinco errores activan un bloqueo temporal. No lo compartas. Si olvidas el PIN, un administrador de la base de datos deberá restablecerlo de forma segura.
+En Chrome, menú de tres puntos > Instalar aplicación o Añadir a pantalla de inicio (el texto depende de la versión). Si no aparece, utiliza el enlace normalmente en el navegador.
+
+5. MIGRAR DATOS E INVENTARIO
+En Ajustes > Migrar parqueadero, elige el JSON y confirma. Revisa cantidades importadas, placas, vigencias, vehículos activos y total histórico. El importador acepta respaldos con version 1, customers, vehicles y tx, como V7/V8. Omite conflictos de placa o identificador para prevenir duplicados. No migra turnos, novedades, configuración, solicitudes pendientes del formulario ni fechas de pago individuales no incluidas; conserva V8 como archivo. Las solicitudes del formulario V8 se revisan en V8, y se trasladan manualmente a Órbita. No apruebes una solicitud en ambas sin reconciliar.
+En Inventario, selecciona tintos o Sabor y Calle, agrega tus productos autorizados con precio, cantidad inicial, costo unitario y mínimo. El inventario empieza vacío intencionalmente para evitar cifras incorrectas. Las compras actualizan la existencia y el costo promedio si se conoce el costo previo. Si el costo falta, el informe marca utilidad sin calcular. Costo vendido y gastos se restan de ingresos; compras no se restan dos veces. El efectivo estimado excluye compras (no tienen medio de pago); registra apertura/cierre, no confundir con ganancias.
+
+6. SEGUNDO CELULAR Y EMPLEADOS
+Abre exactamente el mismo enlace en el segundo celular, ingresa la misma URL y clave pública del proyecto Supabase. Para el administrador, entra con su propia cuenta; para un empleado, crea su cuenta en Authentication > Users, y en Órbita > Ajustes > Permisos de empleados asigna correo y negocios. No le des acceso de admin ni el PIN. Si quitas todos los negocios, se revoca el acceso a los módulos.
+Realiza una venta de prueba con un producto de prueba (no datos personales reales), abre Inicio en el segundo celular y pulsa Actualizar desde nube en Ajustes si es necesario. Inicio se actualiza cada 15 segundos; otras vistas se actualizan al regresar a la ventana, al guardar o de forma manual. Las ventas se procesan en una transacción de base de datos para evitar stock negativo.
+Comprueba que el empleado no ve Ganancias ni costos, no puede editar inventario ni importar registros. Comprueba que el administrador requiere PIN y que ambas cuentas ven solo los negocios autorizados. Verifica las tarifas antes de cada cobro (carros se ingresan manualmente).
+
+ALCANCE / LIMITACIONES
+- V1: productos, ventas de varios productos, inventario, compras, movimientos de caja, historial, pedidos, mensualidades y entradas/salidas, permisos por negocio y ganancias estimadas con PIN. Los pedidos no generan venta ni descuentan stock automáticamente: registra la venta al cobrar.
+- Los empleados solo ven sus ingresos/movimientos permitidos; el administrador ve el historial completo. No hay notificaciones automáticas ni conexión offline.
+- La migración V8 no se ha probado con tu respaldo real. Conserva original y verifica importación antes de dejar de usar V8.
+- Código JavaScript comprobado sintácticamente; la configuración SQL, autenticación y sincronización necesitan prueba en tu proyecto real. No se ha desplegado ni probado con tus cuentas. Si aparece un error, copia el texto del error sin enviar contraseñas ni claves secretas.
